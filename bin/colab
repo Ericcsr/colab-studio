@@ -1,0 +1,6 @@
+#!/bin/sh
+# colab-studio CLI shim. Uses system node, or Electron's bundled node as fallback.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if command -v node >/dev/null 2>&1; then exec node "$DIR/colab.js" "$@"; fi
+ELECTRON="$DIR/../node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"
+ELECTRON_RUN_AS_NODE=1 exec "$ELECTRON" "$DIR/colab.js" "$@"

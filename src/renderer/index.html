@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' media: data:; media-src media:; connect-src media:; font-src 'self' data:" />
+  <title>colab-studio</title>
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">colab<span>studio</span></div>
+    <div class="group">
+      <button data-action="new" title="New project (⌘N)">New</button>
+      <button data-action="open" title="Open project (⌘O)">Open</button>
+      <select id="recent" title="Recent projects"><option value="">Recent…</option></select>
+    </div>
+    <div class="group">
+      <button data-action="import" title="Import media (⌘I)">Import Media</button>
+      <button data-action="import-lut" title="Copy a .cube LUT into the project">Import LUT</button>
+    </div>
+    <div class="group">
+      <button data-action="undo" title="Undo (⌘Z) — works for GUI, CLI and agent edits">↶</button>
+      <button data-action="redo" title="Redo (⇧⌘Z)">↷</button>
+    </div>
+    <div id="project-name" class="spacer" title="Project folder"></div>
+    <div class="group">
+      <select id="codec" title="Export codec">
+        <option value="hevc">HEVC 10-bit</option>
+        <option value="h264">H.264</option>
+        <option value="prores">ProRes 422 HQ</option>
+        <option value="x264">H.264 (x264 CRF18)</option>
+      </select>
+      <input id="bitrate" type="number" min="1" max="400" placeholder="auto Mbps" title="Bitrate (Mbps); blank = auto" />
+      <button data-action="export" class="primary" title="Export (⌘E)">Export</button>
+      <div id="export-progress" hidden><div class="bar"></div><span></span><button data-action="cancel-export" title="Cancel">✕</button></div>
+    </div>
+  </header>
+
+  <main id="workspace">
+    <section id="bin" class="panel">
+      <div class="panel-title">Media <span class="hint">drag to timeline</span></div>
+      <div id="media-list" class="scroll"></div>
+      <div class="panel-title">Activity <span class="hint">GUI · CLI · agent</span></div>
+      <div id="activity" class="scroll"></div>
+    </section>
+
+    <section id="viewer" class="panel">
+      <div id="stage">
+        <canvas id="gl"></canvas>
+        <div id="empty-hint">Open or create a project, then import media.</div>
+        <div id="badge-bypass" hidden>ORIGINAL</div>
+        <div id="fs-controls">
+          <button data-action="play" id="fs-play" title="Play / pause (Space)">▶︎</button>
+          <span id="fs-time">00:00:00.00</span>
+          <input id="fs-scrub" type="range" min="0" max="1" step="0.001" value="0" title="Scrub" />
+          <span id="fs-dur">00:00:00.00</span>
+          <button data-action="fullscreen" title="Exit full screen (F / Esc)">✕</button>
+        </div>
+      </div>
+      <div id="transport">
+        <button data-action="start" title="Go to start (Home)">⏮</button>
+        <button data-action="prev" title="Previous frame (←)">◀︎</button>
+        <button data-action="play" id="play-btn" title="Play / pause (Space)">▶︎</button>
+        <button data-action="next" title="Next frame (→)">▶︎|</button>
+        <span id="timecode">00:00:00.00</span><span id="duration">/ 00:00:00.00</span>
+        <span class="spacer"></span>
+        <button data-action="fullscreen" title="Full screen preview (F, or double-click the picture)">⛶ Full screen</button>
+        <label class="toggle" title="Hold \ to compare with the ungraded image"><input type="checkbox" id="bypass" /> Bypass grade</label>
+      </div>
+    </section>
+
+    <section id="inspector" class="panel">
+      <div class="panel-title" id="inspector-title">Inspector</div>
+      <div id="inspector-body" class="scroll"></div>
+    </section>
+  </main>
+
+  <section id="timeline-wrap">
+    <div id="timeline-tools">
+      <button data-action="split" title="Split at playhead (S)">✂ Split</button>
+      <button data-action="delete" title="Delete selected (⌫)">Delete</button>
+      <span class="spacer"></span>
+      <label>Zoom <input id="zoom" type="range" min="5" max="400" value="40" /></label>
+    </div>
+    <div id="timeline">
+      <div id="track-heads">
+        <div class="ruler-head"></div>
+        <div class="head v">V1</div>
+        <div class="head a">A1</div>
+        <div class="head a">A2</div>
+        <div class="head a">A3</div>
+      </div>
+      <div id="tracks-scroll">
+        <div id="tracks">
+          <div id="ruler"></div>
+          <div class="track v" data-track="v"></div>
+          <div class="track a" data-track="0"></div>
+          <div class="track a" data-track="1"></div>
+          <div class="track a" data-track="2"></div>
+          <div id="playhead"></div>
+          <div id="drop-marker" hidden></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="terminal-wrap">
+    <div id="term-resize" title="Drag to resize"></div>
+    <div id="term-tabs">
+      <div id="tab-list"></div>
+      <span class="spacer"></span>
+      <span id="launchers"></span>
+      <button data-action="term-shell" title="New shell in project folder">+ Shell</button>
+      <button data-action="term-toggle" title="Hide terminal (⌘J)">▾</button>
+    </div>
+    <div id="term-body"></div>
+  </section>
+
+  <div id="toasts"></div>
+
+  <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="../core/grade.js"></script>
+  <script src="util.js"></script>
+  <script src="viewer.js"></script>
+  <script src="player.js"></script>
+  <script src="timeline.js"></script>
+  <script src="inspector.js"></script>
+  <script src="terminal.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

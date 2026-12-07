@@ -1,0 +1,23 @@
+{
+  "name": "colab-studio",
+  "version": "0.1.0",
+  "description": "Video color grading & editing studio with three-way (GUI / CLI / agent) editing",
+  "main": "src/main/main.js",
+  "bin": {
+    "colab": "bin/colab.js"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/core.test.js",
+    "postinstall": "node scripts/postinstall.js",
+    "make-luts": "node scripts/make-luts.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron": "^33.4.11",
+    "node-pty": "^1.1.0"
+  }
+}

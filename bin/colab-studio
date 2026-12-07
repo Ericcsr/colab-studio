@@ -1,0 +1,5 @@
+#!/bin/sh
+# Launch the colab-studio GUI, optionally on a project folder: colab-studio [path/to/project.colab]
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ARG=""; [ -n "$1" ] && ARG="$(cd "$1" && pwd)"
+cd "$DIR" && exec ./node_modules/.bin/electron . $ARG
